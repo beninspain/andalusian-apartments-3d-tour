@@ -95,6 +95,7 @@
                 Penthouse Cutaway
               </button>
               <button type="button" class="pill" data-3d-mode="exterior">Full Exterior</button>
+              <button type="button" class="pill" data-3d-mode="overhead">Bird's-Eye Overhead</button>
               <button type="button" class="pill" data-3d-mode="drone">✈ Drone Fly-Through</button>
             </div>
           </div>
@@ -113,6 +114,9 @@
                 </button>
                 <button type="button" class="floor-btn" data-floor="2">Floor 2 · Apt 2</button>
                 <button type="button" class="floor-btn" data-floor="1">Floor 1 · Apt 1</button>
+                <button type="button" class="floor-btn" data-floor="0">
+                  Basement · Parking &amp; Storage
+                </button>
               </div>
             </div>
           </div>
@@ -138,13 +142,115 @@
               </button>
               <button type="button" class="pill" data-viewer-mode="staged">Finished Only</button>
               <button type="button" class="pill" data-viewer-mode="pan360">
-                360° Interactive Pan
+                360° Live Sphere
+              </button>
+              <button type="button" class="pill" data-viewer-mode="splat3d" hidden>
+                3D Splat (.spz)
               </button>
             </div>
           </div>
 
           <div class="room-stage-card">
             <div class="viewer-viewport" id="roomViewport">
+              <!-- True 3D Gaussian Splat Walk-Around Layer (SparkJS / .spz / .ply) -->
+              <div class="splat3d-stage" id="splat3dStage" hidden>
+                <canvas
+                  id="splat3dCanvas"
+                  tabindex="0"
+                  aria-label="Interactive 3D Gaussian Splat walk-around viewer. Drag to look around and use WASD or arrow keys to walk."
+                ></canvas>
+
+                <div class="splat-empty-state" id="splatEmptyState">
+                  <div class="splat-drop-card" id="splatDropCard">
+                    <span class="eyebrow">True Volumetric 3D · SparkJS</span>
+                    <h4>Drop a World Labs Atlas <code>.spz</code> or <code>.ply</code> Here</h4>
+                    <p>
+                      Generate this space in <strong>World Labs Atlas</strong> (using the grouped photos in
+                      <code>output/atlas-upload-packs/</code>), export as <strong>.spz</strong>, and either drop it
+                      here for instant preview or save it permanently to:
+                    </p>
+                    <code class="splat-path-chip" id="splatExpectedPath">public/media/splats/penthouse-living.spz</code>
+                    <div class="splat-empty-actions">
+                      <button type="button" class="btn btn-primary btn-sm" id="splatPickFileBtn">
+                        Load .spz / .ply File
+                      </button>
+                      <a
+                        href="https://atlas.worldlabs.ai"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="btn btn-glass btn-sm"
+                      >
+                        Open World Labs Atlas ↗
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                <input
+                  type="file"
+                  id="splatFileInput"
+                  accept=".spz,.ply,.splat,.ksplat,.sog"
+                  hidden
+                />
+
+                <div class="pano360-hud-top">
+                  <span class="pano360-live-badge" id="splat3dStatus">Drop a .spz or .ply world to explore in true 3D</span>
+                </div>
+                <div class="pano360-hud-bottom" role="group" aria-label="3D Splat camera controls">
+                  <button type="button" class="pano-ctrl-btn" id="splatLoadBtn" title="Load local .spz or .ply file">
+                    ↑ Load .spz
+                  </button>
+                  <button type="button" class="pano-ctrl-btn" id="splatFlipBtn" title="Flip vertical orientation 180°">
+                    ⇅ Flip 180°
+                  </button>
+                  <button type="button" class="pano-ctrl-btn" id="splatZoomInBtn" aria-label="Zoom in" title="Zoom in">
+                    +
+                  </button>
+                  <button type="button" class="pano-ctrl-btn" id="splatZoomOutBtn" aria-label="Zoom out" title="Zoom out">
+                    −
+                  </button>
+                  <button type="button" class="pano-ctrl-btn" id="splatResetBtn" title="Reset camera">
+                    Reset
+                  </button>
+                  <button type="button" class="pano-ctrl-btn" id="splatFullscreenBtn" title="Fullscreen 3D Splat">
+                    ⛶ Fullscreen
+                  </button>
+                </div>
+              </div>
+
+              <!-- True 360° WebGL Spherical Layer (shown when room has pano360 in pan360 mode) -->
+              <div class="pano360-stage" id="pano360Stage" hidden>
+                <canvas
+                  id="pano360Canvas"
+                  tabindex="0"
+                  aria-label="Interactive 360-degree spherical room panorama. Drag or use arrow keys to look around."
+                ></canvas>
+                <div class="pano360-hotspots" id="pano360Hotspots" aria-label="In-room 360° viewpoints"></div>
+                <div class="pano360-hud-top">
+                  <span class="pano360-live-badge" id="pano360Status">Live 360° Sphere · Drag to look around</span>
+                  <div class="pano360-compass" title="View direction">
+                    <span class="pano360-compass-needle" id="pano360CompassNeedle">▲</span>
+                  </div>
+                </div>
+                <div class="pano360-hud-bottom" role="group" aria-label="360° camera controls">
+                  <button type="button" class="pano-ctrl-btn" id="panoAutoSpinBtn" aria-pressed="false" title="Toggle gentle 360° auto-spin">
+                    ⟳ Auto-Spin
+                  </button>
+                  <button type="button" class="pano-ctrl-btn" id="panoZoomInBtn" aria-label="Zoom in" title="Zoom in">
+                    +
+                  </button>
+                  <button type="button" class="pano-ctrl-btn" id="panoZoomOutBtn" aria-label="Zoom out" title="Zoom out">
+                    −
+                  </button>
+                  <button type="button" class="pano-ctrl-btn" id="panoResetBtn" title="Reset view">
+                    Reset
+                  </button>
+                  <button type="button" class="pano-ctrl-btn" id="panoFullscreenBtn" title="Fullscreen 360°">
+                    ⛶ Fullscreen
+                  </button>
+                </div>
+              </div>
+
               <!-- Finished / Staged Layer -->
               <img
                 id="roomStagedImg"

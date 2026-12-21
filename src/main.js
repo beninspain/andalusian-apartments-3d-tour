@@ -1,7 +1,9 @@
 import { APARTMENTS, PENTHOUSE_ROOMS, KITCHEN_OPTIONS } from './data/apartments.js';
 import { init3DExplorer } from './scene3d.js';
+import { initPano360Viewer } from './pano360.js';
+import { initSplat3DViewer } from './splat3d.js';
 
-// ---------- 1. ROOM STUDIO (BEFORE/AFTER + 360 PAN) ----------
+// ---------- 1. ROOM STUDIO (BEFORE/AFTER + TRUE 360° SPHERE) ----------
 let currentRoomIdx = 0;
 const roomViewport = document.getElementById('roomViewport');
 const roomStagedImg = document.getElementById('roomStagedImg');
@@ -14,6 +16,140 @@ const roomTitle = document.getElementById('roomTitle');
 const roomDesc = document.getElementById('roomDesc');
 const roomCounter = document.getElementById('roomCounter');
 const roomThumbs = document.getElementById('roomThumbs');
+const panHint = document.getElementById('panHint');
+
+// True 360° Spherical Viewer elements
+const pano360Stage = document.getElementById('pano360Stage');
+const pano360Canvas = document.getElementById('pano360Canvas');
+const pano360Hotspots = document.getElementById('pano360Hotspots');
+const pano360CompassNeedle = document.getElementById('pano360CompassNeedle');
+const pano360Status = document.getElementById('pano360Status');
+const panoAutoSpinBtn = document.getElementById('panoAutoSpinBtn');
+const panoZoomInBtn = document.getElementById('panoZoomInBtn');
+const panoZoomOutBtn = document.getElementById('panoZoomOutBtn');
+const panoResetBtn = document.getElementById('panoResetBtn');
+const panoFullscreenBtn = document.getElementById('panoFullscreenBtn');
+
+const pano360Viewer = initPano360Viewer({
+  container: pano360Stage,
+  canvas: pano360Canvas,
+  hotspotsLayer: pano360Hotspots,
+  compassNeedle: pano360CompassNeedle,
+  statusLabel: pano360Status
+});
+
+panoAutoSpinBtn.addEventListener('click', () => {
+  const next = !pano360Viewer.getState().autoRotate;
+  pano360Viewer.setAutoRotate(next);
+  panoAutoSpinBtn.classList.toggle('active', next);
+  panoAutoSpinBtn.setAttribute('aria-pressed', String(next));
+});
+
+pano360Stage.addEventListener('pano-autorotate-change', (e) => {
+  const activeSpin = Boolean(e.detail?.autoRotate);
+  panoAutoSpinBtn.classList.toggle('active', activeSpin);
+  panoAutoSpinBtn.setAttribute('aria-pressed', String(activeSpin));
+});
+
+panoZoomInBtn.addEventListener('click', () => pano360Viewer.zoomBy(-10));
+panoZoomOutBtn.addEventListener('click', () => pano360Viewer.zoomBy(10));
+panoResetBtn.addEventListener('click', () => {
+  const room = PENTHOUSE_ROOMS[currentRoomIdx];
+  const cfg = room?.pano360;
+  pano360Viewer.resetView(cfg?.initialYaw ?? 0, cfg?.initialPitch ?? -4, cfg?.initialFov ?? 74);
+  panoAutoSpinBtn.classList.remove('active');
+  panoAutoSpinBtn.setAttribute('aria-pressed', 'false');
+});
+
+panoFullscreenBtn.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    roomViewport.requestFullscreen?.().catch(() => {});
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+});
+
+// True 3D Gaussian Splat Viewer elements (SparkJS)
+const splat3dStage = document.getElementById('splat3dStage');
+const splat3dCanvas = document.getElementById('splat3dCanvas');
+const splat3dStatus = document.getElementById('splat3dStatus');
+const splatEmptyState = document.getElementById('splatEmptyState');
+const splatDropCard = document.getElementById('splatDropCard');
+const splatExpectedPath = document.getElementById('splatExpectedPath');
+const splatFileInput = document.getElementById('splatFileInput');
+const splatPickFileBtn = document.getElementById('splatPickFileBtn');
+const splatLoadBtn = document.getElementById('splatLoadBtn');
+const splatFlipBtn = document.getElementById('splatFlipBtn');
+const splatZoomInBtn = document.getElementById('splatZoomInBtn');
+const splatZoomOutBtn = document.getElementById('splatZoomOutBtn');
+const splatResetBtn = document.getElementById('splatResetBtn');
+const splatFullscreenBtn = document.getElementById('splatFullscreenBtn');
+
+const splat3dViewer = initSplat3DViewer({
+  container: splat3dStage,
+  canvas: splat3dCanvas,
+  statusLabel: splat3dStatus,
+  emptyStateEl: splatEmptyState
+});
+
+const triggerSplatPicker = () => splatFileInput.click();
+splatPickFileBtn.addEventListener('click', triggerSplatPicker);
+splatLoadBtn.addEventListener('click', triggerSplatPicker);
+
+splatFileInput.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (file) {
+    splat3dViewer.loadFromFile(file);
+    splatFileInput.value = '';
+  }
+});
+
+// Drag-and-drop .spz / .ply directly onto the 3D Splat viewport
+['dragenter', 'dragover'].forEach((evt) => {
+  splat3dStage.addEventListener(evt, (e) => {
+    e.preventDefault();
+    splatDropCard.classList.add('is-dragover');
+  });
+});
+
+['dragleave', 'drop'].forEach((evt) => {
+  splat3dStage.addEventListener(evt, (e) => {
+    e.preventDefault();
+    splatDropCard.classList.remove('is-dragover');
+  });
+});
+
+splat3dStage.addEventListener('drop', (e) => {
+  const file = e.dataTransfer?.files?.[0];
+  if (file) {
+    splat3dViewer.loadFromFile(file);
+  }
+});
+
+splatFlipBtn.addEventListener('click', () => {
+  const flipped = splat3dViewer.toggleFlip();
+  splatFlipBtn.classList.toggle('active', flipped);
+});
+splatZoomInBtn.addEventListener('click', () => splat3dViewer.zoomBy(-8));
+splatZoomOutBtn.addEventListener('click', () => splat3dViewer.zoomBy(8));
+splatResetBtn.addEventListener('click', () => splat3dViewer.resetCamera());
+splatFullscreenBtn.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    roomViewport.requestFullscreen?.().catch(() => {});
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+});
+
+document.addEventListener('fullscreenchange', () => {
+  const label = document.fullscreenElement ? '✕ Exit Fullscreen' : '⛶ Fullscreen';
+  panoFullscreenBtn.textContent = label;
+  splatFullscreenBtn.textContent = label;
+  requestAnimationFrame(() => {
+    pano360Viewer.resize();
+    splat3dViewer.resize();
+  });
+});
 
 function updateCompareSlider(val) {
   const pct = Math.max(0, Math.min(100, Number(val)));
@@ -24,7 +160,8 @@ function updateCompareSlider(val) {
 compareRange.addEventListener('input', (e) => updateCompareSlider(e.target.value));
 updateCompareSlider(compareRange.value);
 
-// 360° Interactive Pan State
+// 2D Fallback Pan State (for rooms without a 360° sphere yet)
+let activeViewerMode = 'compare';
 let panMode = false;
 let panDragging = false;
 let panX = 0;
@@ -32,8 +169,44 @@ let panY = 0;
 let startX = 0;
 let startY = 0;
 
+function hasActiveSphere() {
+  return panMode && Boolean(PENTHOUSE_ROOMS[currentRoomIdx]?.pano360);
+}
+
+function syncPano360Display() {
+  const room = PENTHOUSE_ROOMS[currentRoomIdx];
+  const useSphere = activeViewerMode === 'pan360' && Boolean(room?.pano360);
+  const useSplat = activeViewerMode === 'splat3d';
+
+  roomViewport.classList.toggle('has-live-sphere', useSphere);
+  roomViewport.classList.toggle('has-live-splat', useSplat);
+
+  pano360Stage.hidden = !useSphere;
+  pano360Viewer.setActive(useSphere);
+
+  splat3dStage.hidden = !useSplat;
+  splat3dViewer.setActive(useSplat);
+
+  if (useSphere) {
+    pano360Viewer.loadPanorama(room.pano360);
+  } else if (activeViewerMode === 'pan360' && panHint) {
+    panHint.textContent = '2D Pan Preview · True 360° Sphere is live in Lounge & Dining';
+  }
+
+  if (useSplat) {
+    const splatCfg = room?.splat3d;
+    splatExpectedPath.textContent = splatCfg?.expectedPath || `public/media/splats/${room.id}.spz`;
+    if (splatCfg?.url) {
+      splat3dViewer.loadFromUrl(splatCfg.url, splatCfg);
+    } else if (!splat3dViewer.hasLoadedSplat()) {
+      splatEmptyState.hidden = false;
+      splat3dStatus.textContent = 'Drop a .spz or .ply world to explore in true 3D';
+    }
+  }
+}
+
 function applyPanTransform() {
-  if (!panMode) {
+  if (!panMode || hasActiveSphere()) {
     roomStagedImg.style.transform = '';
     return;
   }
@@ -41,7 +214,7 @@ function applyPanTransform() {
 }
 
 roomViewport.addEventListener('pointerdown', (e) => {
-  if (!panMode) return;
+  if (!panMode || hasActiveSphere()) return;
   panDragging = true;
   startX = e.clientX - panX;
   startY = e.clientY - panY;
@@ -49,7 +222,7 @@ roomViewport.addEventListener('pointerdown', (e) => {
 });
 
 roomViewport.addEventListener('pointermove', (e) => {
-  if (!panMode || !panDragging) return;
+  if (!panMode || hasActiveSphere() || !panDragging) return;
   const maxX = roomViewport.clientWidth * 0.14;
   const maxY = roomViewport.clientHeight * 0.12;
   panX = Math.max(-maxX, Math.min(maxX, e.clientX - startX));
@@ -62,28 +235,35 @@ roomViewport.addEventListener('pointerup', () => {
 });
 
 roomViewport.addEventListener('dblclick', () => {
-  if (!panMode) return;
+  if (!panMode || hasActiveSphere()) return;
   panX = 0;
   panY = 0;
   applyPanTransform();
 });
 
+function setViewerMode(mode) {
+  activeViewerMode = mode;
+  document.querySelectorAll('[data-viewer-mode]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.viewerMode === mode);
+  });
+  roomViewport.classList.remove('mode-staged', 'mode-pan360', 'mode-splat3d');
+  panMode = mode === 'pan360';
+  if (mode === 'staged') roomViewport.classList.add('mode-staged');
+  if (mode === 'pan360') {
+    roomViewport.classList.add('mode-pan360');
+    panX = 0;
+    panY = 0;
+  }
+  if (mode === 'splat3d') {
+    roomViewport.classList.add('mode-splat3d');
+  }
+  syncPano360Display();
+  applyPanTransform();
+}
+
 // Viewer mode toggle pills
 document.querySelectorAll('[data-viewer-mode]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('[data-viewer-mode]').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    const mode = btn.dataset.viewerMode;
-    roomViewport.classList.remove('mode-staged', 'mode-pan360');
-    panMode = mode === 'pan360';
-    if (mode === 'staged') roomViewport.classList.add('mode-staged');
-    if (mode === 'pan360') {
-      roomViewport.classList.add('mode-pan360');
-      panX = 0;
-      panY = 0;
-    }
-    applyPanTransform();
-  });
+  btn.addEventListener('click', () => setViewerMode(btn.dataset.viewerMode));
 });
 
 function renderRoomThumbs() {
@@ -92,7 +272,8 @@ function renderRoomThumbs() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `thumb-btn ${idx === currentRoomIdx ? 'active' : ''}`;
-    btn.innerHTML = `<img src="${room.staged}" alt="${room.name}" loading="lazy" width="240" height="150" /><span>${room.shortName}</span>`;
+    const badge360 = room.pano360 ? '<em class="thumb-360-tag">360°</em>' : '';
+    btn.innerHTML = `<img src="${room.staged}" alt="${room.name}" loading="lazy" width="240" height="150" />${badge360}<span>${room.shortName}</span>`;
     btn.addEventListener('click', () => selectRoom(idx, true));
     roomThumbs.appendChild(btn);
   });
@@ -114,6 +295,7 @@ function selectRoom(index, sync3D = false) {
   roomCounter.textContent = `${String(currentRoomIdx + 1).padStart(2, '0')} / ${String(PENTHOUSE_ROOMS.length).padStart(2, '0')}`;
   panX = 0;
   panY = 0;
+  syncPano360Display();
   applyPanTransform();
 
   roomThumbs.querySelectorAll('.thumb-btn').forEach((el, idx) => {
@@ -129,6 +311,22 @@ document.getElementById('nextRoomBtn').addEventListener('click', () => selectRoo
 
 renderRoomThumbs();
 selectRoom(0, false);
+
+// Direct link helper: ?mode=360 or ?mode=splat launches straight into the viewer
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('mode') === '360') {
+  selectRoom(1, false); // Start facing Dining & Kitchen in Living/Dining panorama
+  setViewerMode('pan360');
+  requestAnimationFrame(() => {
+    document.getElementById('room-studio')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+  });
+} else if (urlParams.get('mode') === 'splat') {
+  selectRoom(1, false);
+  setViewerMode('splat3d');
+  requestAnimationFrame(() => {
+    document.getElementById('room-studio')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+  });
+}
 
 // ---------- 2. INTERACTIVE 3D EXPLORER ----------
 explorer3D = init3DExplorer({

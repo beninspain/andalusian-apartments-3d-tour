@@ -601,6 +601,310 @@ video {
   display: inline-block;
 }
 
+/* True 360° WebGL Spherical Viewer & 3D Gaussian Splat Viewer */
+.viewer-viewport.has-live-sphere .viewer-img-staged,
+.viewer-viewport.has-live-sphere #badgeAfter,
+.viewer-viewport.has-live-sphere .badge-pan-hint,
+.viewer-viewport.mode-splat3d .compare-before-wrap,
+.viewer-viewport.mode-splat3d .compare-divider,
+.viewer-viewport.mode-splat3d .compare-range,
+.viewer-viewport.mode-splat3d #badgeBefore,
+.viewer-viewport.mode-splat3d #badgeAfter,
+.viewer-viewport.mode-splat3d .badge-pan-hint,
+.viewer-viewport.mode-splat3d .viewer-img-staged {
+  display: none;
+}
+
+.splat3d-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #141311;
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 640px;
+}
+
+.splat3d-stage[hidden] {
+  display: none;
+}
+
+#splat3dCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+
+#splat3dCanvas:active {
+  cursor: grabbing;
+}
+
+#splat3dCanvas:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.splat-empty-state {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  background: radial-gradient(circle at 50% 40%, rgba(185, 107, 69, 0.14), rgba(20, 19, 17, 0.94) 70%);
+  z-index: 7;
+}
+
+.splat-empty-state[hidden] {
+  display: none;
+}
+
+.splat-drop-card {
+  max-width: 560px;
+  text-align: center;
+  padding: 2rem 2.2rem;
+  border-radius: 18px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.28);
+  background: rgba(25, 23, 20, 0.88);
+  backdrop-filter: blur(12px);
+  color: var(--text-light);
+  transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+
+.splat-drop-card.is-dragover {
+  border-color: var(--accent);
+  background: rgba(185, 107, 69, 0.18);
+  transform: scale(1.02);
+}
+
+.splat-drop-card h4 {
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 500;
+  margin: 0.2rem 0 0.7rem;
+  line-height: 1.15;
+}
+
+.splat-drop-card p {
+  font-size: 0.88rem;
+  color: var(--text-light-muted);
+  margin: 0 0 1rem;
+}
+
+.splat-drop-card code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82em;
+  color: #f3c4a6;
+}
+
+.splat-path-chip {
+  display: inline-block;
+  padding: 0.38rem 0.85rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  margin-bottom: 1.25rem;
+}
+
+.splat-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.pano360-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #141311;
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 640px;
+}
+
+.pano360-stage[hidden] {
+  display: none;
+}
+
+#pano360Canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+
+#pano360Canvas:active {
+  cursor: grabbing;
+}
+
+#pano360Canvas:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.pano360-hotspots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.pano-hotspot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.36rem 0.78rem 0.36rem 0.44rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(20, 18, 16, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.pano-hotspot:hover {
+  background: var(--accent);
+  border-color: #fff;
+  z-index: 3;
+}
+
+.pano-ring {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: rgba(185, 107, 69, 0.85);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.22);
+  flex-shrink: 0;
+}
+
+.pano-hotspot-floor .pano-ring {
+  transform: scaleY(0.68);
+  border-width: 2.5px;
+  background: rgba(255, 255, 255, 0.25);
+  box-shadow: 0 0 0 5px rgba(185, 107, 69, 0.42);
+}
+
+.pano360-hud-top {
+  position: absolute;
+  top: 1rem;
+  inset-inline: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.pano360-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.88rem;
+  border-radius: 999px;
+  background: rgba(20, 18, 16, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+.pano360-live-badge::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.28);
+}
+
+.pano360-compass {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(20, 18, 16, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  color: #f3c4a6;
+  font-size: 0.78rem;
+}
+
+.pano360-compass-needle {
+  display: inline-block;
+  line-height: 1;
+}
+
+.pano360-hud-bottom {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.32rem;
+  border-radius: 999px;
+  background: rgba(20, 18, 16, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(10px);
+  z-index: 8;
+}
+
+.pano-ctrl-btn {
+  padding: 0.36rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #f6f3ee;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
+}
+
+.pano-ctrl-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.pano-ctrl-btn.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.thumb-btn {
+  position: relative;
+}
+
+.thumb-360-tag {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 0.12rem 0.42rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-style: normal;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
 .badge-corner {
   position: absolute;
   top: 1rem;
